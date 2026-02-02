@@ -1,0 +1,102 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ORGANIZER
+  STAFF
+  ADMIN
+}
+
+enum EventUrgency {
+  STANDARD
+  URGENT
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  COMPLETED
+  CANCELLED
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  password     String
+  role         Role
+  firstName    String
+  lastName     String
+  phoneNumber  String?
+  profileImage String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  events          Event[]   @relation("OrganizerEvents")
+  staffBookings   Booking[] @relation("StaffBookings")
+  reviewsGiven    Review[]  @relation("ReviewsGiven")
+  reviewsReceived Review[]  @relation("ReviewsReceived")
+}
+
+model Event {
+  id              Int          @id @default(autoincrement())
+  organizerId     Int
+  title           String
+  description     String?
+  location        String
+  date            DateTime
+  durationHours   Int
+  estimatedGuests Int
+  urgency         EventUrgency @default(STANDARD)
+  status          EventStatus  @default(PUBLISHED)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  organizer User      @relation("OrganizerEvents", fields: [organizerId], references: [id])
+  bookings  Booking[]
+}
+
+model Booking {
+  id          Int           @id @default(autoincrement())
+  eventId     Int
+  staffId     Int
+  role        String // e.g., "Security Guard", "Bartender"
+  status      BookingStatus @default(PENDING)
+  agreedPrice Float
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  event   Event    @relation(fields: [eventId], references: [id])
+  staff   User     @relation("StaffBookings", fields: [staffId], references: [id])
+  reviews Review[]
+}
+
+model Review {
+  id         Int      @id @default(autoincrement())
+  bookingId  Int
+  reviewerId Int
+  revieweeId Int
+  rating     Int
+  comment    String?
+  createdAt  DateTime @default(now())
+
+  booking  Booking @relation(fields: [bookingId], references: [id])
+  reviewer User    @relation("ReviewsGiven", fields: [reviewerId], references: [id])
+  reviewee User    @relation("ReviewsReceived", fields: [revieweeId], references: [id])
+}
