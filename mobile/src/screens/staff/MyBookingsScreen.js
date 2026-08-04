@@ -36,6 +36,16 @@ const MyBookingsScreen = () => {
         }
     };
 
+    const handleStatusUpdate = async (bookingId, status) => {
+        try {
+            await bookingsAPI.updateStatus(bookingId, { status });
+            Alert.alert('Success', `Booking ${status.toLowerCase()}`);
+            fetchBookings();
+        } catch (error) {
+            Alert.alert('Error', error.response?.data?.message || 'Failed to update booking');
+        }
+    };
+
     const handleCancel = async (bookingId) => {
         Alert.alert(
             'Cancel Booking',
@@ -81,12 +91,20 @@ const MyBookingsScreen = () => {
             </View>
 
             {item.status === 'PENDING' && (
-                <TouchableOpacity
-                    style={styles.cancelButton}
-                    onPress={() => handleCancel(item.id)}
-                >
-                    <Text style={styles.cancelText}>Cancel Request</Text>
-                </TouchableOpacity>
+                <View style={styles.actionRow}>
+                    <TouchableOpacity
+                        style={[styles.actionButton, styles.acceptButton]}
+                        onPress={() => handleStatusUpdate(item.id, BookingStatus.ACCEPTED)}
+                    >
+                        <Text style={styles.actionText}>Accept</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        style={[styles.actionButton, styles.declineButton]}
+                        onPress={() => handleStatusUpdate(item.id, BookingStatus.REJECTED)}
+                    >
+                        <Text style={styles.actionText}>Decline</Text>
+                    </TouchableOpacity>
+                </View>
             )}
         </View>
     );
@@ -161,6 +179,27 @@ const styles = StyleSheet.create({
     },
     cancelText: {
         color: theme.colors.error,
+        fontWeight: '600',
+    },
+    actionRow: {
+        flexDirection: 'row',
+        gap: theme.spacing.md,
+        marginTop: theme.spacing.md,
+    },
+    actionButton: {
+        flex: 1,
+        padding: theme.spacing.sm,
+        borderRadius: theme.borderRadius.md,
+        alignItems: 'center',
+    },
+    acceptButton: {
+        backgroundColor: theme.colors.success,
+    },
+    declineButton: {
+        backgroundColor: theme.colors.error,
+    },
+    actionText: {
+        color: '#fff',
         fontWeight: '600',
     },
     emptyState: {

@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, FlatList, StyleSheet, RefreshControl } from 'react-native';
-import { usersAPI } from '../../services/api';
+import { View, Text, FlatList, StyleSheet, RefreshControl, TouchableOpacity, Alert } from 'react-native';
+import { usersAPI, bookingsAPI } from '../../services/api';
 import { theme } from '../../theme';
 
-const BrowseStaffScreen = () => {
+const BrowseStaffScreen = ({ navigation, route }) => {
     const [staff, setStaff] = useState([]);
     const [loading, setLoading] = useState(false);
 
@@ -23,9 +23,50 @@ const BrowseStaffScreen = () => {
         }
     };
 
+    const { eventId } = route.params || {};
+
+    const handleAssign = (staff) => {
+        Alert.alert(
+            'Assign Staff',
+            `Assign ${staff.firstName} to this event?`,
+            [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                    text: 'Assign',
+                    onPress: async () => {
+                        try {
+                            await bookingsAPI.create({
+                                eventId: parseInt(eventId),
+                                staffId: parseInt(staff.id),
+                                role: staff.staffProfile?.skills?.[0] || 'Staff',
+                                proposedRate: staff.staffProfile?.hourlyRate,
+                                status: 'PENDING'
+                            });
+                            Alert.alert('Success', 'Staff assigned successfully');
+                            navigation.goBack();
+                        } catch (error) {
+                            Alert.alert('Error', 'Failed to assign staff');
+                        }
+                    }
+                }
+            ]
+        );
+    };
+
     const renderStaff = ({ item }) => (
         <View style={styles.staffCard}>
-            <Text style={styles.staffName}>{item.firstName} {item.lastName}</Text>
+            <View style={styles.headerRow}>
+                <Text style={styles.staffName}>{item.firstName} {item.lastName}</Text>
+                {eventId && (
+                    <TouchableOpacity
+                        style={styles.assignButton}
+                        onPress={() => handleAssign(item)}
+                    >
+                        <Text style={styles.assignButtonText}>Assign</Text>
+                    </TouchableOpacity>
+                )}
+            </View>
+
             <Text style={styles.staffDetail}>⭐ {item.staffProfile?.rating.toFixed(1) || 'N/A'} ({item.staffProfile?.totalReviews || 0} reviews)</Text>
             <Text style={styles.staffDetail}>💰 ${item.staffProfile?.hourlyRate}/hr</Text>
             <Text style={styles.staffDetail}>📋 {item.staffProfile?.yearsOfExperience || 0} years experience</Text>
@@ -76,11 +117,28 @@ const styles = StyleSheet.create({
         marginBottom: theme.spacing.md,
         ...theme.shadows.md,
     },
+    headerRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: theme.spacing.sm,
+    },
     staffName: {
         fontSize: theme.typography.h3.fontSize,
         fontWeight: theme.typography.h3.fontWeight,
         color: theme.colors.text,
-        marginBottom: theme.spacing.sm,
+        flex: 1,
+    },
+    assignButton: {
+        backgroundColor: theme.colors.primary,
+        paddingHorizontal: theme.spacing.md,
+        paddingVertical: 6,
+        borderRadius: theme.borderRadius.sm,
+    },
+    assignButtonText: {
+        color: '#fff',
+        fontSize: 12,
+        fontWeight: '600',
     },
     staffDetail: {
         fontSize: theme.typography.bodySmall.fontSize,

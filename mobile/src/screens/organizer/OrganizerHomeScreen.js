@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { theme } from '../../theme';
 import { format } from 'date-fns';
 
-const OrganizerHomeScreen = () => {
+const OrganizerHomeScreen = ({ navigation }) => {
     const [events, setEvents] = useState([]);
     const [loading, setLoading] = useState(false);
     const { user, logout } = useAuth(); // Ensure AuthContext exports logout, if not, check.
@@ -37,111 +37,196 @@ const OrganizerHomeScreen = () => {
             <Text style={styles.eventDetail}>💰 ${item.baseRate}/hr</Text>
             <View style={[styles.statusBadge, { backgroundColor: item.status === 'OPEN' ? theme.colors.success : theme.colors.textSecondary }]}>
                 <Text style={styles.statusText}>{item.status}</Text>
+                <View style={styles.actionRow}>
+                    <TouchableOpacity
+                        style={styles.assignButton}
+                        onPress={() => navigation.navigate('Staff', { eventId: item.id })}
+                    >
+                        <Text style={styles.assignButtonText}>Assign Staff</Text>
+                    </TouchableOpacity>
+                </View>
             </View>
-        </View>
-    );
+            );
 
-    return (
-        <View style={styles.container}>
-            <View style={styles.header}>
-                <Text style={styles.greeting}>Welcome, {user?.firstName || 'Organizer'}!</Text>
-                <TouchableOpacity onPress={logout} style={styles.logoutButton}>
-                    <Text style={styles.logoutText}>Logout</Text>
-                </TouchableOpacity>
+            return (
+            <View style={styles.container}>
+                <View style={styles.header}>
+                    <Text style={styles.greeting}>Welcome, {user?.firstName || 'Organizer'}!</Text>
+                    <TouchableOpacity onPress={logout} style={styles.logoutButton}>
+                        <Text style={styles.logoutText}>Logout</Text>
+                    </TouchableOpacity>
+                </View>
+
+                <FlatList
+                    data={events}
+                    renderItem={renderEvent}
+                    keyExtractor={(item) => item.id}
+                    contentContainerStyle={styles.list}
+                    refreshControl={
+                        <RefreshControl refreshing={loading} onRefresh={fetchEvents} tintColor={theme.colors.primary} />
+                    }
+                    ListEmptyComponent={
+                        <View style={styles.emptyState}>
+                            <Text style={styles.emptyText}>No events yet</Text>
+                            <Text style={styles.emptySubtext}>Create your first event to get started!</Text>
+                        </View>
+                    }
+                />
             </View>
-
-            <FlatList
-                data={events}
-                renderItem={renderEvent}
-                keyExtractor={(item) => item.id}
-                contentContainerStyle={styles.list}
-                refreshControl={
-                    <RefreshControl refreshing={loading} onRefresh={fetchEvents} tintColor={theme.colors.primary} />
-                }
-                ListEmptyComponent={
-                    <View style={styles.emptyState}>
-                        <Text style={styles.emptyText}>No events yet</Text>
-                        <Text style={styles.emptySubtext}>Create your first event to get started!</Text>
-                    </View>
-                }
-            />
-        </View>
-    );
+            );
 };
 
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: theme.colors.background,
+            const styles = StyleSheet.create({
+                container: {
+                flex: 1,
+            backgroundColor: theme.colors.background,
     },
-    header: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        padding: theme.spacing.md,
-        backgroundColor: theme.colors.surface,
+            header: {
+                flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            padding: theme.spacing.md,
+            backgroundColor: theme.colors.surface,
     },
-    greeting: {
-        fontSize: theme.typography.h3.fontSize,
-        fontWeight: theme.typography.h3.fontWeight,
-        color: theme.colors.text,
+            greeting: {
+                fontSize: theme.typography.h3.fontSize,
+            fontWeight: theme.typography.h3.fontWeight,
+            color: theme.colors.text,
     },
-    logoutButton: {
-        padding: theme.spacing.sm,
+            logoutButton: {
+                padding: theme.spacing.sm,
     },
-    logoutText: {
-        color: theme.colors.primary,
-        fontWeight: '600',
+            logoutText: {
+                color: theme.colors.primary,
+            fontWeight: '600',
     },
-    list: {
-        padding: theme.spacing.md,
+            list: {
+                padding: theme.spacing.md,
     },
-    eventCard: {
-        backgroundColor: '#fff',
-        borderRadius: theme.borderRadius.lg,
-        padding: theme.spacing.md,
-        marginBottom: theme.spacing.md,
-        ...theme.shadows.md,
+            eventCard: {
+                backgroundColor: '#fff',
+            borderRadius: theme.borderRadius.lg,
+            padding: theme.spacing.md,
+            marginBottom: theme.spacing.md,
+            ...theme.shadows.md,
     },
-    eventTitle: {
-        fontSize: theme.typography.h3.fontSize,
-        fontWeight: theme.typography.h3.fontWeight,
-        color: theme.colors.text,
-        marginBottom: theme.spacing.sm,
+            eventTitle: {
+                fontSize: theme.typography.h3.fontSize,
+            fontWeight: theme.typography.h3.fontWeight,
+            color: theme.colors.text,
+            marginBottom: theme.spacing.sm,
     },
-    eventDetail: {
-        fontSize: theme.typography.bodySmall.fontSize,
-        fontWeight: theme.typography.bodySmall.fontWeight,
-        color: theme.colors.textSecondary,
-        marginBottom: theme.spacing.xs,
+            eventDetail: {
+                fontSize: theme.typography.bodySmall.fontSize,
+            fontWeight: theme.typography.bodySmall.fontWeight,
+            color: theme.colors.textSecondary,
+            marginBottom: theme.spacing.xs,
     },
-    statusBadge: {
-        alignSelf: 'flex-start',
-        paddingHorizontal: theme.spacing.sm,
-        paddingVertical: 4,
-        borderRadius: theme.borderRadius.sm,
-        marginTop: theme.spacing.sm,
+            statusBadge: {
+                alignSelf: 'flex-start',
+            paddingHorizontal: theme.spacing.sm,
+            paddingVertical: 4,
+            borderRadius: theme.borderRadius.sm,
+            marginTop: theme.spacing.sm,
     },
-    statusText: {
-        color: '#fff',
-        fontSize: 12,
-        fontWeight: '600',
+            statusText: {
+                color: '#fff',
+            fontSize: 12,
+            fontWeight: '600',
     },
-    emptyState: {
-        alignItems: 'center',
-        marginTop: theme.spacing.xxl,
+            emptyState: {
+                alignItems: 'center',
+            marginTop: theme.spacing.xxl,
     },
-    emptyText: {
-        fontSize: theme.typography.h3.fontSize,
-        fontWeight: theme.typography.h3.fontWeight,
-        color: theme.colors.textSecondary,
+            const styles = StyleSheet.create({
+                container: {
+                flex: 1,
+            backgroundColor: theme.colors.background,
     },
-    emptySubtext: {
-        fontSize: theme.typography.body.fontSize,
-        fontWeight: theme.typography.body.fontWeight,
-        color: theme.colors.textSecondary,
-        marginTop: theme.spacing.sm,
+            header: {
+                flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            padding: theme.spacing.md,
+            backgroundColor: theme.colors.surface,
+    },
+            greeting: {
+                fontSize: theme.typography.h3.fontSize,
+            fontWeight: theme.typography.h3.fontWeight,
+            color: theme.colors.text,
+    },
+            logoutButton: {
+                padding: theme.spacing.sm,
+    },
+            logoutText: {
+                color: theme.colors.primary,
+            fontWeight: '600',
+    },
+            list: {
+                padding: theme.spacing.md,
+    },
+            eventCard: {
+                backgroundColor: '#fff',
+            borderRadius: theme.borderRadius.lg,
+            padding: theme.spacing.md,
+            marginBottom: theme.spacing.md,
+            ...theme.shadows.md,
+    },
+            eventTitle: {
+                fontSize: theme.typography.h3.fontSize,
+            fontWeight: theme.typography.h3.fontWeight,
+            color: theme.colors.text,
+            marginBottom: theme.spacing.sm,
+    },
+            eventDetail: {
+                fontSize: theme.typography.bodySmall.fontSize,
+            fontWeight: theme.typography.bodySmall.fontWeight,
+            color: theme.colors.textSecondary,
+            marginBottom: theme.spacing.xs,
+    },
+            statusBadge: {
+                alignSelf: 'flex-start',
+            paddingHorizontal: theme.spacing.sm,
+            paddingVertical: 4,
+            borderRadius: theme.borderRadius.sm,
+            marginTop: theme.spacing.sm,
+    },
+            statusText: {
+                color: '#fff',
+            fontSize: 12,
+            fontWeight: '600',
+    },
+            emptyState: {
+                alignItems: 'center',
+            marginTop: theme.spacing.xxl,
+    },
+            emptyText: {
+                fontSize: theme.typography.h3.fontSize,
+            fontWeight: theme.typography.h3.fontWeight,
+            color: theme.colors.textSecondary,
+    },
+            emptySubtext: {
+                fontSize: theme.typography.body.fontSize,
+            fontWeight: theme.typography.body.fontWeight,
+            color: theme.colors.textSecondary,
+            marginTop: theme.spacing.sm,
+    },
+            actionRow: {
+                marginTop: theme.spacing.md,
+            flexDirection: 'row',
+            justifyContent: 'flex-end',
+    },
+            assignButton: {
+                backgroundColor: theme.colors.primary,
+            paddingHorizontal: theme.spacing.md,
+            paddingVertical: 8,
+            borderRadius: theme.borderRadius.sm,
+    },
+            assignButtonText: {
+                color: '#fff',
+            fontSize: 14,
+            fontWeight: '600',
     },
 });
 
-export default OrganizerHomeScreen;
+            export default OrganizerHomeScreen;

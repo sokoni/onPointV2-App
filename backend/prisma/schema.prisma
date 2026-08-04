@@ -48,10 +48,41 @@ model User {
   updatedAt    DateTime @updatedAt
 
   // Relations
-  events          Event[]   @relation("OrganizerEvents")
-  staffBookings   Booking[] @relation("StaffBookings")
-  reviewsGiven    Review[]  @relation("ReviewsGiven")
-  reviewsReceived Review[]  @relation("ReviewsReceived")
+  events          Event[]       @relation("OrganizerEvents")
+  staffBookings   Booking[]     @relation("StaffBookings")
+  reviewsGiven    Review[]      @relation("ReviewsGiven")
+  reviewsReceived Review[]      @relation("ReviewsReceived")
+  notifications   Notification[]
+  settings        UserSettings?
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  title     String
+  message   String
+  type      String   // e.g., "ASSIGNMENT", "SYSTEM", "ALERT"
+  relatedId Int?     // e.g., Booking ID
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model UserSettings {
+  id                 Int     @id @default(autoincrement())
+  userId             Int     @unique
+  // General
+  pushNotifications  Boolean @default(true)
+  emailNotifications Boolean @default(true)
+  theme              String  @default("system")
+  language           String  @default("en")
+  
+  // Staff Specific
+  bookingRadius      Int?    // In km
+  isOnline           Boolean @default(true) // Availability toggle
+
+  user               User    @relation(fields: [userId], references: [id])
 }
 
 model Event {
